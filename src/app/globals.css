@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  
+  --color-background: #050505;
+  --color-foreground: #ededed;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+.heading-xl {
+  @apply text-5xl md:text-7xl font-light tracking-tight text-white leading-tight;
+}
+
+.heading-lg {
+  @apply text-3xl md:text-5xl font-light tracking-wide text-white leading-tight;
+}
+
+.section-label {
+  @apply inline-block px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-500;
+}
+
+.glass-card {
+  @apply bg-white/5 backdrop-blur-md border border-white/10;
+}
+
+.btn-primary {
+  @apply inline-flex items-center gap-2 px-6 py-3 rounded bg-amber-600 text-white font-medium hover:bg-amber-700 transition-all;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center gap-2 px-6 py-3 rounded text-gray-300 font-medium hover:text-white hover:bg-white/5 transition-all;
 }
