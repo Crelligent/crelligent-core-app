@@ -121,7 +121,7 @@ export function VitalsForm() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1.5">Estimated Dead Stock (Unsold for >30 days)</label>
+                <label className="block text-sm font-medium text-gray-300 mb-1.5">Estimated Dead Stock (Unsold for &gt;30 days)</label>
                 <select 
                   value={formData.deadStockPercentage}
                   onChange={(e) => setFormData({...formData, deadStockPercentage: e.target.value})}
