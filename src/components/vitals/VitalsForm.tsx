@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronRight, Activity, TrendingUp, AlertTriangle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronRight, Activity, TrendingUp, AlertTriangle, Sparkles, Bot } from 'lucide-react';
 
 const steps = [
   { id: 'basics', title: 'Business Basics' },
@@ -23,6 +23,46 @@ export function VitalsForm() {
   });
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiMode, setAiMode] = useState(false);
+  const [fieldNotes, setFieldNotes] = useState('');
+  const [aiResult, setAiResult] = useState<any>(null);
+
+  const runAiDiagnostics = async () => {
+    if (!fieldNotes.trim()) return;
+    setIsAnalyzing(true);
+    try {
+      const res = await fetch('/api/ai/diagnostics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript: fieldNotes })
+      });
+      const data = await res.json();
+      
+      setFormData({
+        businessName: data.businessName || '',
+        tradeType: data.tradeType || '',
+        restockFrequency: data.restockFrequency || '',
+        deadStockPercentage: data.deadStockPercentage || '',
+        dailyRevenue: data.dailyRevenue || '',
+        profitMargin: '', // Not inferred
+        cashReserves: data.cashReserves || '',
+      });
+      
+      setAiResult({
+        vitalsScore: data.vitalsScore || 50,
+        scoreLabel: data.scoreLabel || 'Fair',
+        strengths: data.strengths || [],
+        systemicRisks: data.systemicRisks || [],
+        prescription: data.prescription || ''
+      });
+      
+      setIsAnalyzing(false);
+      setCurrentStep(3); // Jump to results
+    } catch (e) {
+      console.error(e);
+      setIsAnalyzing(false);
+    }
+  };
 
   const handleNext = () => {
     if (currentStep === 2) {
@@ -61,8 +101,58 @@ export function VitalsForm() {
       </div>
 
       <div className="p-8 md:p-12 min-h-[400px]">
-        {/* Step 1: Basics */}
+        {/* Toggle AI Mode */}
         {currentStep === 0 && (
+          <div className="flex justify-end mb-6">
+            <button 
+              onClick={() => setAiMode(!aiMode)}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-lg hover:bg-indigo-500/20 transition-colors text-sm font-medium"
+            >
+              <Sparkles className="w-4 h-4" />
+              {aiMode ? 'Switch to Manual Entry' : 'Use AI Copilot'}
+            </button>
+          </div>
+        )}
+
+        {/* AI Copilot Mode */}
+        {currentStep === 0 && aiMode && (
+          <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500">
+            <div>
+              <h2 className="text-2xl font-light text-white mb-2 flex items-center gap-3">
+                <Bot className="w-6 h-6 text-indigo-400" /> ESRE AI Copilot
+              </h2>
+              <p className="text-gray-400 text-sm">Paste unstructured field notes, interviews, or voice transcripts. The AI will automatically extract the structural data and synthesize the Vitals Score.</p>
+            </div>
+            
+            <textarea
+              className="w-full h-48 bg-black/50 border border-indigo-500/30 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-indigo-400 transition-colors resize-none leading-relaxed"
+              placeholder="e.g., I interviewed Mama Nkechi Provision Store today. She sells general retail items. She restocks weekly, makes about 25,000 Naira daily, but has roughly 15% dead stock. She has almost no cash reserves and lives hand-to-mouth."
+              value={fieldNotes}
+              onChange={e => setFieldNotes(e.target.value)}
+            />
+
+            <button 
+              onClick={runAiDiagnostics}
+              disabled={isAnalyzing || !fieldNotes.trim()}
+              className={`w-full py-4 rounded-xl flex items-center justify-center gap-2 font-medium transition-all shadow-lg ${isAnalyzing || !fieldNotes.trim() ? 'bg-indigo-500/50 text-white/50 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/25 hover:shadow-indigo-500/40'}`}
+            >
+              {isAnalyzing ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Synthesizing Vitals...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-5 h-5" />
+                  Run AI Diagnostics
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Step 1: Basics */}
+        {currentStep === 0 && !aiMode && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-8 duration-500">
             <div>
               <h2 className="text-2xl font-light text-white mb-2">Business Basics</h2>
@@ -180,16 +270,15 @@ export function VitalsForm() {
           </div>
         )}
 
-        {/* Step 4: Results */}
         {currentStep === 3 && (
           <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
             <div className="text-center">
               <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/20">
-                <span className="text-3xl font-light text-emerald-500">68</span>
+                <span className="text-3xl font-light text-emerald-500">{aiResult ? aiResult.vitalsScore : 68}</span>
               </div>
-              <h2 className="text-2xl font-light text-white mb-2">Vitals Score: Fair</h2>
+              <h2 className="text-2xl font-light text-white mb-2">Vitals Score: {aiResult ? aiResult.scoreLabel : 'Fair'}</h2>
               <p className="text-gray-400 text-sm max-w-md mx-auto">
-                {formData.businessName || 'This business'} shows moderate operational health but has critical bottlenecks in capital liquidity.
+                {formData.businessName || 'This business'} shows {aiResult?.scoreLabel === 'Poor' ? 'severe vulnerabilities' : aiResult?.scoreLabel === 'Fair' ? 'moderate operational health but has critical bottlenecks' : 'strong resilience'}.
               </p>
             </div>
 
@@ -200,14 +289,23 @@ export function VitalsForm() {
                   <h3 className="font-medium text-white">Strengths</h3>
                 </div>
                 <ul className="space-y-2 text-sm text-gray-400">
-                  <li className="flex items-start gap-2">
-                    <span className="text-emerald-500 mt-0.5">•</span>
-                    High inventory turnover frequency suggests strong market demand.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-emerald-500 mt-0.5">•</span>
-                    Consistent daily revenue stream.
-                  </li>
+                  {aiResult?.strengths ? aiResult.strengths.map((s: string, i: number) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-emerald-500 mt-0.5">•</span>
+                      {s}
+                    </li>
+                  )) : (
+                    <>
+                      <li className="flex items-start gap-2">
+                        <span className="text-emerald-500 mt-0.5">•</span>
+                        High inventory turnover frequency suggests strong market demand.
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="text-emerald-500 mt-0.5">•</span>
+                        Consistent daily revenue stream.
+                      </li>
+                    </>
+                  )}
                 </ul>
               </div>
 
@@ -217,14 +315,23 @@ export function VitalsForm() {
                   <h3 className="font-medium text-white">Systemic Risks</h3>
                 </div>
                 <ul className="space-y-2 text-sm text-gray-400">
-                  <li className="flex items-start gap-2">
-                    <span className="text-red-500 mt-0.5">•</span>
-                    Extremely low cash reserve buffer. One shock (e.g. illness) causes collapse.
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-red-500 mt-0.5">•</span>
-                    Capital locked in dead stock preventing efficient restock cycles.
-                  </li>
+                  {aiResult?.systemicRisks ? aiResult.systemicRisks.map((r: string, i: number) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-red-500 mt-0.5">•</span>
+                      {r}
+                    </li>
+                  )) : (
+                    <>
+                      <li className="flex items-start gap-2">
+                        <span className="text-red-500 mt-0.5">•</span>
+                        Extremely low cash reserve buffer. One shock (e.g. illness) causes collapse.
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="text-red-500 mt-0.5">•</span>
+                        Capital locked in dead stock preventing efficient restock cycles.
+                      </li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>
@@ -235,11 +342,13 @@ export function VitalsForm() {
                 <h3 className="font-medium text-white">Prescription (ESRE Methodology)</h3>
               </div>
               <p className="text-sm text-gray-400 leading-relaxed mb-4">
-                Deploy the ESRE Vitals Bot to map exact slow-moving SKUs. Negotiate vendor credit (Trade Credit) rather than seeking a cash loan, using the Vitals Score as collateral trust.
+                {aiResult?.prescription || "Deploy the ESRE Vitals Bot to map exact slow-moving SKUs. Negotiate vendor credit (Trade Credit) rather than seeking a cash loan, using the Vitals Score as collateral trust."}
               </p>
               <button 
                 onClick={() => {
                   setCurrentStep(0);
+                  setAiResult(null);
+                  setFieldNotes('');
                   setFormData({ businessName: '', tradeType: '', restockFrequency: '', deadStockPercentage: '', dailyRevenue: '', profitMargin: '', cashReserves: '' });
                 }}
                 className="text-amber-500 text-sm hover:text-amber-400 font-medium"
@@ -253,7 +362,7 @@ export function VitalsForm() {
       </div>
 
       {/* Footer Navigation */}
-      {currentStep < 3 && (
+      {currentStep < 3 && !aiMode && (
         <div className="p-6 bg-black/40 border-t border-white/10 flex items-center justify-between">
           <button 
             onClick={handleBack}
